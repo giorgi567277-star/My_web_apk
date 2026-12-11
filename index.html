@@ -1,0 +1,627 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Pirate Shop Vault - Storefront Demo</title>
+  <style>
+    :root {
+      --bg-night: #050811;
+      --bg-deep: #0b1224;
+      --card-bg: rgba(15, 23, 42, 0.88);
+      --card-border: rgba(148, 163, 184, 0.18);
+      --gold: #facc15;
+      --gold-deep: #eab308;
+      --green: #22c55e;
+      --text-main: #f8fafc;
+      --text-muted: #94a3b8;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background: radial-gradient(circle at 50% 0%, #111d3a 0%, var(--bg-deep) 45%, var(--bg-night) 100%);
+      color: var(--text-main);
+      min-height: 100vh;
+      overflow-x: hidden;
+      position: relative;
+      padding: 24px 16px 72px;
+    }
+
+    /* ზედა მარცხენა კუთხეში პატარა მბრუნავი Token */
+    .corner-spinner {
+      position: fixed;
+      top: 14px;
+      left: 14px;
+      width: 38px;
+      height: 38px;
+      z-index: 15;
+      pointer-events: none;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      filter: drop-shadow(0 0 10px rgba(250, 204, 21, 0.45));
+    }
+
+    .corner-spinner img {
+      width: 36px;
+      height: 36px;
+      object-fit: contain;
+      animation: spin360 7s linear infinite;
+    }
+
+    .corner-token-fallback {
+      display: none;
+      width: 34px;
+      height: 34px;
+      border-radius: 50%;
+      background: radial-gradient(circle at 30% 25%, #fef08a, #eab308 62%, #a16207 100%);
+      border: 2px solid #fef9c3;
+      align-items: center;
+      justify-content: center;
+      font-weight: 900;
+      font-size: 0.95rem;
+      color: #ffffff;
+      text-shadow: 0 1px 4px rgba(0, 0, 0, 0.55);
+      animation: spin360 7s linear infinite;
+    }
+
+    @keyframes spin360 {
+      0% {
+        transform: rotate(0deg);
+      }
+      100% {
+        transform: rotate(360deg);
+      }
+    }
+
+    .night-sky {
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      z-index: 0;
+      overflow: hidden;
+    }
+
+    .spark {
+      position: absolute;
+      border-radius: 50%;
+      background: #ffffff;
+      box-shadow: 0 0 10px rgba(125, 211, 252, 0.85), 0 0 20px rgba(250, 204, 21, 0.35);
+      animation: twinkle var(--dur, 4s) ease-in-out infinite;
+      animation-delay: var(--delay, 0s);
+      opacity: 0.25;
+    }
+
+    .aurora-glow {
+      position: fixed;
+      width: 340px;
+      height: 340px;
+      border-radius: 50%;
+      filter: blur(95px);
+      pointer-events: none;
+      z-index: 0;
+      opacity: 0.22;
+      animation: drift 9s ease-in-out infinite alternate;
+    }
+
+    .aurora-left {
+      top: -80px;
+      left: -90px;
+      background: #0284c7;
+    }
+
+    .aurora-right {
+      bottom: 40px;
+      right: -100px;
+      background: #ca8a04;
+      animation-delay: -4s;
+    }
+
+    @keyframes twinkle {
+      0%, 100% {
+        opacity: 0.15;
+        transform: scale(0.85);
+      }
+      50% {
+        opacity: 0.95;
+        transform: scale(1.25);
+      }
+    }
+
+    @keyframes drift {
+      0% {
+        transform: translate(0px, 0px);
+      }
+      100% {
+        transform: translate(24px, 18px);
+      }
+    }
+
+    .container {
+      max-width: 460px;
+      margin: 0 auto;
+      position: relative;
+      z-index: 1;
+    }
+
+    .header {
+      text-align: center;
+      margin-bottom: 18px;
+      padding-top: 6px;
+    }
+
+    .header h1 {
+      font-size: 1.5rem;
+      font-weight: 800;
+      letter-spacing: 0.4px;
+      text-shadow: 0 2px 16px rgba(56, 189, 248, 0.25);
+    }
+
+    .header p {
+      color: var(--text-muted);
+      font-size: 0.88rem;
+      margin-top: 5px;
+    }
+
+    .user-box {
+      background: var(--card-bg);
+      border: 1px solid var(--card-border);
+      border-radius: 14px;
+      padding: 12px 14px;
+      margin-bottom: 18px;
+      backdrop-filter: blur(10px);
+      transition: border-color 0.25s ease, box-shadow 0.25s ease;
+    }
+
+    .user-box.confirmed {
+      border-color: rgba(34, 197, 94, 0.75);
+      box-shadow: 0 0 18px rgba(34, 197, 94, 0.16);
+    }
+
+    .user-label {
+      display: block;
+      font-size: 0.76rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.6px;
+      color: var(--text-muted);
+      margin-bottom: 7px;
+    }
+
+    .input-wrap {
+      display: flex;
+      align-items: center;
+      background: rgba(5, 8, 17, 0.75);
+      border: 1px solid rgba(148, 163, 184, 0.22);
+      border-radius: 10px;
+      padding: 0 12px;
+      transition: border-color 0.2s ease;
+    }
+
+    .user-box.confirmed .input-wrap {
+      border-color: var(--green);
+    }
+
+    .input-wrap input {
+      flex: 1;
+      background: transparent;
+      border: none;
+      outline: none;
+      color: var(--text-main);
+      font-size: 0.96rem;
+      font-weight: 600;
+      padding: 11px 0;
+    }
+
+    .input-wrap input::placeholder {
+      color: #64748b;
+      font-weight: 400;
+    }
+
+    .check-badge {
+      display: none;
+      width: 24px;
+      height: 24px;
+      border-radius: 50%;
+      background: var(--green);
+      color: #052e16;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+      box-shadow: 0 0 12px rgba(34, 197, 94, 0.65);
+    }
+
+    .user-box.confirmed .check-badge {
+      display: flex;
+    }
+
+    .continue-btn {
+      display: none;
+      width: 100%;
+      margin-top: 10px;
+      border: none;
+      border-radius: 10px;
+      padding: 10px 14px;
+      font-size: 0.92rem;
+      font-weight: 800;
+      color: #090d16;
+      background: linear-gradient(180deg, #fde047 0%, var(--gold-deep) 100%);
+      cursor: pointer;
+      transition: transform 0.15s ease, filter 0.15s ease;
+    }
+
+    .continue-btn.visible {
+      display: block;
+    }
+
+    .continue-btn:active {
+      transform: scale(0.98);
+    }
+
+    .cards {
+      display: flex;
+      flex-direction: column;
+      gap: 18px;
+    }
+
+    .card {
+      position: relative;
+      background: var(--card-bg);
+      border: 1px solid var(--card-border);
+      border-radius: 18px;
+      padding: 22px 18px 20px;
+      text-align: center;
+      backdrop-filter: blur(10px);
+      box-shadow: 0 12px 30px rgba(0, 0, 0, 0.45);
+      transition: transform 0.22s ease, border-color 0.22s ease, box-shadow 0.22s ease;
+      overflow: hidden;
+    }
+
+    .card:hover,
+    .card:active {
+      transform: translateY(-3px);
+      border-color: rgba(250, 204, 21, 0.55);
+      box-shadow: 0 16px 36px rgba(0, 0, 0, 0.6), 0 0 24px rgba(250, 204, 21, 0.14);
+    }
+
+    .card.popular {
+      border: 1.5px solid rgba(250, 204, 21, 0.85);
+      box-shadow: 0 0 26px rgba(250, 204, 21, 0.18), 0 14px 32px rgba(0, 0, 0, 0.55);
+    }
+
+    .ribbon {
+      position: absolute;
+      top: 14px;
+      right: -34px;
+      background: linear-gradient(90deg, #ef4444, #f43f5e);
+      color: #fff;
+      font-size: 0.68rem;
+      font-weight: 800;
+      letter-spacing: 0.8px;
+      padding: 4px 38px;
+      transform: rotate(42deg);
+      box-shadow: 0 3px 10px rgba(244, 63, 94, 0.45);
+    }
+
+    .icons-row {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 12px;
+      margin-bottom: 14px;
+      min-height: 78px;
+    }
+
+    .icon-box {
+      width: 74px;
+      height: 74px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      position: relative;
+    }
+
+    .icon-box img {
+      width: 74px;
+      height: 74px;
+      object-fit: contain;
+      filter: drop-shadow(0 6px 14px rgba(0, 0, 0, 0.55));
+      transition: transform 0.25s ease;
+    }
+
+    .icon-box img.skin-img {
+      border-radius: 14px;
+      object-fit: cover;
+      border: 1.5px solid rgba(250, 204, 21, 0.55);
+    }
+
+    .card:hover .icon-box img {
+      transform: scale(1.06);
+    }
+
+    .vbucks-fallback {
+      display: none;
+      width: 68px;
+      height: 68px;
+      border-radius: 50%;
+      background: radial-gradient(circle at 30% 25%, #7dd3fc, #0284c7 60%, #0369a1 100%);
+      border: 3px solid #e0f2fe;
+      box-shadow: 0 0 18px rgba(56, 189, 248, 0.65);
+      align-items: center;
+      justify-content: center;
+      font-weight: 900;
+      font-size: 2rem;
+      color: #ffffff;
+      text-shadow: 0 2px 6px rgba(0, 0, 0, 0.5);
+    }
+
+    .token-fallback {
+      display: none;
+      width: 68px;
+      height: 68px;
+      border-radius: 50%;
+      background: radial-gradient(circle at 30% 25%, #fef08a, #eab308 62%, #a16207 100%);
+      border: 3px solid #fef9c3;
+      box-shadow: 0 0 18px rgba(250, 204, 21, 0.6);
+      align-items: center;
+      justify-content: center;
+      font-weight: 900;
+      font-size: 1.9rem;
+      color: #ffffff;
+      text-shadow: 0 2px 6px rgba(0, 0, 0, 0.55);
+    }
+
+    .skin-fallback {
+      display: none;
+      width: 68px;
+      height: 68px;
+      border-radius: 14px;
+      background: linear-gradient(145deg, #fde047, #d97706);
+      border: 2px solid #fef08a;
+      align-items: center;
+      justify-content: center;
+      font-weight: 900;
+      font-size: 1.6rem;
+      color: #090d16;
+    }
+
+    .card-title {
+      font-size: 1.15rem;
+      font-weight: 800;
+      margin-bottom: 6px;
+    }
+
+    .card-sub {
+      color: var(--text-muted);
+      font-size: 0.86rem;
+      margin-bottom: 16px;
+    }
+
+    .buy-btn {
+      width: 100%;
+      border: none;
+      border-radius: 12px;
+      padding: 13px 16px;
+      font-size: 1.05rem;
+      font-weight: 800;
+      color: #090d16;
+      background: linear-gradient(180deg, #fde047 0%, var(--gold-deep) 100%);
+      box-shadow: 0 6px 18px rgba(234, 179, 8, 0.35);
+      cursor: pointer;
+      transition: transform 0.15s ease, filter 0.15s ease;
+    }
+
+    .buy-btn:hover {
+      filter: brightness(1.06);
+    }
+
+    .buy-btn:active {
+      transform: scale(0.98);
+    }
+
+    .toast {
+      position: fixed;
+      left: 50%;
+      bottom: 20px;
+      transform: translateX(-50%) translateY(120%);
+      background: rgba(15, 23, 42, 0.96);
+      border: 1px solid rgba(250, 204, 21, 0.65);
+      color: #fef08a;
+      padding: 10px 16px;
+      border-radius: 12px;
+      font-size: 0.86rem;
+      font-weight: 700;
+      box-shadow: 0 10px 25px rgba(0, 0, 0, 0.6);
+      z-index: 20;
+      transition: transform 0.28s ease;
+      max-width: 92vw;
+      text-align: center;
+    }
+
+    .toast.show {
+      transform: translateX(-50%) translateY(0);
+    }
+  </style>
+</head>
+<body>
+  <div class="corner-spinner" aria-hidden="true">
+    <img src="pirate-token.png" alt="" onerror="handleCornerTokenError(this)" />
+    <div class="corner-token-fallback">F</div>
+  </div>
+
+  <div class="aurora-glow aurora-left"></div>
+  <div class="aurora-glow aurora-right"></div>
+  <div class="night-sky" id="nightSky"></div>
+
+  <div class="container">
+    <div class="header">
+      <h1>Pirate Shop Vault</h1>
+      <p>Select your bundle from the Item Vault</p>
+    </div>
+
+    <div class="user-box" id="userBox">
+      <label class="user-label" for="usernameInput">Player Username</label>
+      <div class="input-wrap">
+        <input
+          type="text"
+          id="usernameInput"
+          placeholder="Enter your Epic / Fortnite username..."
+          autocomplete="off"
+          oninput="onUsernameInput()"
+        />
+        <span class="check-badge" id="checkBadge" aria-label="Verified">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round">
+            <polyline points="20 6 9 17 4 12"></polyline>
+          </svg>
+        </span>
+      </div>
+      <button type="button" class="continue-btn" id="continueBtn" onclick="confirmUsername()">Continue</button>
+    </div>
+
+    <div class="cards">
+      <div class="card">
+        <div class="icons-row">
+          <div class="icon-box">
+            <img src="pirate-token.png" alt="Pirate Shop Token" onerror="handleTokenError(this)" />
+            <div class="token-fallback">F</div>
+          </div>
+        </div>
+        <div class="card-title">1x Pirate Shop Token</div>
+        <div class="card-sub">1x Pirate Shop Token bundle preview</div>
+        <button class="buy-btn" onclick="selectBundle('1x Pirate Shop Token', '$10.00')">$10.00</button>
+      </div>
+
+      <div class="card popular">
+        <div class="ribbon">POPULAR</div>
+        <div class="icons-row">
+          <div class="icon-box">
+            <img src="vbucks.webp" alt="V-Bucks" onerror="handleVbucksError(this)" />
+            <div class="vbucks-fallback">V</div>
+          </div>
+        </div>
+        <div class="card-title">600 V-Bucks</div>
+        <div class="card-sub">600 V-Bucks pack preview</div>
+        <button class="buy-btn" onclick="selectBundle('600 V-Bucks', '$5.00')">$5.00</button>
+      </div>
+
+      <div class="card">
+        <div class="icons-row">
+          <div class="icon-box">
+            <img src="vbucks.webp" alt="V-Bucks" onerror="handleVbucksError(this)" />
+            <div class="vbucks-fallback">V</div>
+          </div>
+          <div class="icon-box">
+            <img src="skin.png" alt="Outfit Skin" class="skin-img" onerror="handleSkinError(this)" />
+            <div class="skin-fallback">S</div>
+          </div>
+          <div class="icon-box">
+            <img src="pirate-token.png" alt="Pirate Shop Token" onerror="handleTokenError(this)" />
+            <div class="token-fallback">F</div>
+          </div>
+        </div>
+        <div class="card-title">V-Bucks + Skin + Pirate Token</div>
+        <div class="card-sub">V-Bucks + Outfit Skin + Pirate Shop Token bundle</div>
+        <button class="buy-btn" onclick="selectBundle('V-Bucks + Skin + Pirate Token', '$99.00')">$99.00</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="toast" id="toast"></div>
+
+  <script>
+    const sky = document.getElementById("nightSky");
+    const sparkCount = 28;
+    for (let i = 0; i < sparkCount; i++) {
+      const dot = document.createElement("span");
+      dot.className = "spark";
+      const size = (Math.random() * 2.5 + 1.5).toFixed(1);
+      dot.style.width = `${size}px`;
+      dot.style.height = `${size}px`;
+      dot.style.top = `${(Math.random() * 100).toFixed(1)}%`;
+      dot.style.left = `${(Math.random() * 100).toFixed(1)}%`;
+      dot.style.setProperty("--dur", `${(Math.random() * 3.5 + 2.8).toFixed(1)}s`);
+      dot.style.setProperty("--delay", `${(Math.random() * 4).toFixed(1)}s`);
+      sky.appendChild(dot);
+    }
+
+    function onUsernameInput() {
+      const input = document.getElementById("usernameInput");
+      const box = document.getElementById("userBox");
+      const btn = document.getElementById("continueBtn");
+
+      box.classList.remove("confirmed");
+
+      if (input.value.trim().length >= 2) {
+        btn.classList.add("visible");
+      } else {
+        btn.classList.remove("visible");
+      }
+    }
+
+    function confirmUsername() {
+      const input = document.getElementById("usernameInput");
+      const box = document.getElementById("userBox");
+      const btn = document.getElementById("continueBtn");
+
+      if (input.value.trim().length >= 2) {
+        box.classList.add("confirmed");
+        btn.classList.remove("visible");
+      }
+    }
+
+    function handleCornerTokenError(imgEl) {
+      imgEl.style.display = "none";
+      const fallback = imgEl.nextElementSibling;
+      if (fallback && fallback.classList.contains("corner-token-fallback")) {
+        fallback.style.display = "flex";
+      }
+    }
+
+    function handleVbucksError(imgEl) {
+      imgEl.style.display = "none";
+      const fallback = imgEl.nextElementSibling;
+      if (fallback && fallback.classList.contains("vbucks-fallback")) {
+        fallback.style.display = "flex";
+      }
+    }
+
+    function handleSkinError(imgEl) {
+      imgEl.style.display = "none";
+      const fallback = imgEl.nextElementSibling;
+      if (fallback && fallback.classList.contains("skin-fallback")) {
+        fallback.style.display = "flex";
+      }
+    }
+
+    function handleTokenError(imgEl) {
+      imgEl.style.display = "none";
+      const fallback = imgEl.nextElementSibling;
+      if (fallback && fallback.classList.contains("token-fallback")) {
+        fallback.style.display = "flex";
+      }
+    }
+
+    let toastTimer;
+    function showToast(message) {
+      const toast = document.getElementById("toast");
+      toast.textContent = message;
+      toast.classList.add("show");
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => {
+        toast.classList.remove("show");
+      }, 2600);
+    }
+
+    function selectBundle(name, price) {
+      const username = document.getElementById("usernameInput").value.trim() || "Player";
+      showToast(`Selected: ${name} (${price}) — Sent for ${username}`);
+    }
+  </script>
+</body>
+</html>
